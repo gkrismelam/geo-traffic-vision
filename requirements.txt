@@ -1,0 +1,12 @@
+# Machine Learning
+torch
+torchvision
+ultralytics
+
+# Computer Vision
+opencv-python
+
+# Data Processing
+numpy
+pandas
+matplotlib
