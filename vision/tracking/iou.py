@@ -16,7 +16,8 @@ def iou(a: tuple[float, float, float, float], b: tuple[float, float, float, floa
     union_area = float(rect_a_area + rect_b_area - overlap_area)
     return overlap_area / union_area
 
-print(iou((0, 0, 10, 10), (0, 0, 10, 10)))    # 1.0   identical
-print(iou((0, 0, 10, 10), (5, 0, 15, 10)))    # 0.333 half shifted
-print(iou((0, 0, 10, 10), (20, 20, 30, 30)))  # 0.0   apart
-print(iou((0, 0, 10, 10), (2, 2, 4, 4)))      # 0.04  small box inside big one
+if __name__ == "__main__":
+    print(iou((0, 0, 10, 10), (0, 0, 10, 10)))    # 1.0   identical
+    print(iou((0, 0, 10, 10), (5, 0, 15, 10)))    # 0.333 half shifted
+    print(iou((0, 0, 10, 10), (20, 20, 30, 30)))  # 0.0   apart
+    print(iou((0, 0, 10, 10), (2, 2, 4, 4)))      # 0.04  small box inside big one
