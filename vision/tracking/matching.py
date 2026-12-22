@@ -62,20 +62,22 @@ def update(tracks, next_id, det_boxes):
 
 # Tests
 
-# car 1 & car 2
-tracks = {1: (0, 0, 10, 10), 2: (100, 0, 110, 10)}
-# det 0: car 2 moved 1 px & det 1: car 1 moved 1 px & det 2: a brand-new car
-dets = [(101, 0, 111, 10), (1, 0, 11, 10), (500, 500, 510, 510)]
-print(match(tracks, dets))
+if __name__ == "__main__":
+    
+    # car 1 & car 2
+    tracks = {1: (0, 0, 10, 10), 2: (100, 0, 110, 10)}
+    # det 0: car 2 moved 1 px & det 1: car 1 moved 1 px & det 2: a brand-new car
+    dets = [(101, 0, 111, 10), (1, 0, 11, 10), (500, 500, 510, 510)]
+    print(match(tracks, dets))
 
-tracks = {1: (0, 0, 10, 10), 2: (4, 0, 14, 10)}
-dets = [(1, 0, 11, 10)]
-print(match(tracks, dets))
+    tracks = {1: (0, 0, 10, 10), 2: (4, 0, 14, 10)}
+    dets = [(1, 0, 11, 10)]
+    print(match(tracks, dets))
 
-tracks = {}
-next_id = 1
-# frame 1 two cars appear & frame 2 car 2 not detected (flicker) & frame 3 car 2 is back
-frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
-for i, dets in enumerate(frames, start=1):
-    next_id = update(tracks, next_id, dets)
-    print(f"frame {i}: {tracks}")
+    tracks = {}
+    next_id = 1
+    # frame 1 two cars appear & frame 2 car 2 not detected (flicker) & frame 3 car 2 is back
+    frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
+    for i, dets in enumerate(frames, start=1):
+        next_id = update(tracks, next_id, dets)
+        print(f"frame {i}: {tracks}")
