@@ -78,8 +78,9 @@ if __name__ == "__main__":
 
     tracks = {}
     next_id = 1
+    finished = []
     # frame 1 two cars appear & frame 2 car 2 not detected (flicker) & frame 3 car 2 is back
     frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
     for i, dets in enumerate(frames, start=1):
-        next_id = update(tracks, next_id, dets)
+        next_id = update(tracks, next_id, dets, finished)
         print(f"frame {i}: {tracks}")
