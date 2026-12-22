@@ -34,7 +34,7 @@ def match(track_boxes, det_boxes, min_iou=0.3):
 
 MAX_MISSED = 15
 
-def update(tracks, next_id, det_boxes):
+def update(tracks, next_id, det_boxes, finished):
     # tracks: {track_id: {"box": box, "missed": 0}}  <- changed in place
     # returns the new next_id
 
@@ -46,16 +46,18 @@ def update(tracks, next_id, det_boxes):
     for tid, d in matches:
         tracks[tid]["box"] = det_boxes[d]
         tracks[tid]["missed"] = 0
+        tracks[tid]["hits"] += 1
 
     # Not seen this frame count it, give up after too many
     for tid in unmatched_tracks:
         tracks[tid]["missed"] += 1
         if tracks[tid]["missed"] > MAX_MISSED:
+            finished.append(tracks[tid]["hits"])
             del tracks[tid]
 
     # New objects get new IDs
     for d in unmatched_dets:
-        tracks[next_id] = {"box": det_boxes[d], "missed": 0}
+        tracks[next_id] = {"box": det_boxes[d], "missed": 0, "hits": 1}
         next_id += 1
 
     return next_id
