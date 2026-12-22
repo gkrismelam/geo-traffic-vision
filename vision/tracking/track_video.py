@@ -2,6 +2,7 @@ import cv2
 from ultralytics import YOLO
 import time
 from matching import update
+from collections import Counter
 
 video_path = "datasets/videos/TestDroneTraffic.mp4"
 
@@ -36,6 +37,7 @@ t0 = time.perf_counter()
 
 tracks = {}
 next_id = 1
+finished = []
 
 frame_idx = 0
 while True:
@@ -48,7 +50,7 @@ while True:
         print(f"frame {frame_idx}: shape={frame.shape} dtype={frame.dtype} t={timestamp:.1f} ms")
 
     boxes = detect(model, frame)
-    next_id = update(tracks, next_id, boxes)
+    next_id = update(tracks, next_id, boxes, finished)
 
     for tid, t in tracks.items():
         # Not seen this frame so don't draw a stale box
@@ -73,6 +75,15 @@ elapsed = time.perf_counter() - t0
 print(f"took {elapsed:.2f} s")
 print(f"fps {frame_idx/elapsed:.2f}")
 print(next_id - 1)
+
+all_hits = finished + [t["hits"] for t in tracks.values()]
+short = sum(1 for h in all_hits if h <= 3)
+print(f"{len(all_hits)} tracks total, {short} lived 3 frames or less")
+
+counts = Counter(all_hits)
+for frames_alive in range(1, 11):
+    print(f"lived {frames_alive:2d} frames: {counts[frames_alive]} tracks")
+print(f"lived over 100 frames: {sum(1 for h in all_hits if h > 100)} tracks")
 
 writer.release()
 stream.release()
