@@ -1,7 +1,7 @@
 import cv2
 from ultralytics import YOLO
 import time
-from matching import update
+from matching import update, MIN_HITS
 from collections import Counter
 
 video_path = "datasets/videos/TestDroneTraffic.mp4"
@@ -29,7 +29,7 @@ writer = cv2.VideoWriter("output/annotated.mp4", cv2.VideoWriter_fourcc(*"mp4v")
 # Finds all boxes
 
 def detect(model, frame):
-    result = model(frame, imgsz=1920, verbose=False)[0]
+    result = model(frame, classes=[2, 5, 7], imgsz=1920, verbose=False)[0]
     # Array of [x1, y1, x2, y2] rows
     return result.boxes.xyxy.cpu().numpy()
 
@@ -54,7 +54,7 @@ while True:
 
     for tid, t in tracks.items():
         # Not seen this frame so don't draw a stale box
-        if t["missed"] > 0:
+        if t["missed"] > 0 or t["hits"] < MIN_HITS:
             continue
         x1, y1, x2, y2 = map(int, t["box"])
         # Changes color for if car changes color so its ID also changes
@@ -84,6 +84,9 @@ counts = Counter(all_hits)
 for frames_alive in range(1, 11):
     print(f"lived {frames_alive:2d} frames: {counts[frames_alive]} tracks")
 print(f"lived over 100 frames: {sum(1 for h in all_hits if h > 100)} tracks")
+
+confirmed = [h for h in all_hits if h >= 3]
+print(f"confirmed tracks: {len(confirmed)}")
 
 writer.release()
 stream.release()

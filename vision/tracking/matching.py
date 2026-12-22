@@ -33,6 +33,7 @@ def match(track_boxes, det_boxes, min_iou=0.3):
     return matches, unmatched_tracks, unmatched_dets
 
 MAX_MISSED = 15
+MIN_HITS = 3
 
 def update(tracks, next_id, det_boxes, finished):
     # tracks: {track_id: {"box": box, "missed": 0}}  <- changed in place
@@ -51,7 +52,9 @@ def update(tracks, next_id, det_boxes, finished):
     # Not seen this frame count it, give up after too many
     for tid in unmatched_tracks:
         tracks[tid]["missed"] += 1
-        if tracks[tid]["missed"] > MAX_MISSED:
+        t = tracks[tid]
+        tentative = t["hits"] < MIN_HITS
+        if t["missed"] > MAX_MISSED or (tentative and t["missed"] > 0):
             finished.append(tracks[tid]["hits"])
             del tracks[tid]
 
