@@ -1,4 +1,5 @@
 from iou import iou
+import numpy as np
 
 def match(track_boxes, det_boxes, min_iou=0.3):
     # track_boxes: dict  {track_id: box}
@@ -35,16 +36,21 @@ def match(track_boxes, det_boxes, min_iou=0.3):
 MAX_MISSED = 15
 MIN_HITS = 3
 
+def predict(t):
+    steps = t["missed"] + 1
+    return t["box"] + t["vel"] * steps
+
 def update(tracks, next_id, det_boxes, finished):
     # tracks: {track_id: {"box": box, "missed": 0}}  <- changed in place
     # returns the new next_id
 
     # Give match() the boxes in the shape it expects
-    track_boxes = {tid: t["box"] for tid, t in tracks.items()}
+    track_boxes = {tid: predict(t) for tid, t in tracks.items()}
     matches, unmatched_tracks, unmatched_dets = match(track_boxes, det_boxes)
 
     # Matched the object moved so remember its new position
     for tid, d in matches:
+        tracks[tid]["vel"] = (det_boxes[d] - tracks[tid]["box"]) / (tracks[tid]["missed"] + 1)
         tracks[tid]["box"] = det_boxes[d]
         tracks[tid]["missed"] = 0
         tracks[tid]["hits"] += 1
@@ -60,7 +66,7 @@ def update(tracks, next_id, det_boxes, finished):
 
     # New objects get new IDs
     for d in unmatched_dets:
-        tracks[next_id] = {"box": det_boxes[d], "missed": 0, "hits": 1}
+        tracks[next_id] = {"box": det_boxes[d], "missed": 0, "hits": 1, "vel": np.zeros(4)}
         next_id += 1
 
     return next_id
@@ -68,6 +74,9 @@ def update(tracks, next_id, det_boxes, finished):
 # Tests
 
 if __name__ == "__main__":
+
+    def as_array(dets):
+        return np.array(dets, dtype=float).reshape(-1, 4)
     
     # car 1 & car 2
     tracks = {1: (0, 0, 10, 10), 2: (100, 0, 110, 10)}
@@ -85,5 +94,13 @@ if __name__ == "__main__":
     # frame 1 two cars appear & frame 2 car 2 not detected (flicker) & frame 3 car 2 is back
     frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
     for i, dets in enumerate(frames, start=1):
-        next_id = update(tracks, next_id, dets, finished)
+        next_id = update(tracks, next_id, as_array(dets), finished)
         print(f"frame {i}: {tracks}")
+
+    # moving car missed for 2 frames
+
+    tracks, next_id, finished = {}, 1, []
+    frames = [[(0, 0, 10, 10)], [(4, 0, 14, 10)], [(8, 0, 18, 10)], [], [], [(20, 0, 30, 10)]]
+    for i, dets in enumerate(frames, start=1):
+        next_id = update(tracks, next_id, as_array(dets), finished)
+        print(f"moving frame {i}: ids={list(tracks)}")
