@@ -35,6 +35,7 @@ def match(track_boxes, det_boxes, min_iou=0.3):
 
 MAX_MISSED = 15
 MIN_HITS = 3
+ALPHA = 0.3
 
 def predict(t):
     steps = t["missed"] + 1
@@ -50,7 +51,8 @@ def update(tracks, next_id, det_boxes, finished):
 
     # Matched the object moved so remember its new position
     for tid, d in matches:
-        tracks[tid]["vel"] = (det_boxes[d] - tracks[tid]["box"]) / (tracks[tid]["missed"] + 1)
+        measured = (det_boxes[d] - tracks[tid]["box"]) / (tracks[tid]["missed"] + 1)
+        tracks[tid]["vel"] = ALPHA * measured + (1 - ALPHA) * t["vel"]
         tracks[tid]["box"] = det_boxes[d]
         tracks[tid]["missed"] = 0
         tracks[tid]["hits"] += 1
