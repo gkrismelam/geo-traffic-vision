@@ -1,5 +1,6 @@
 from iou import iou
 import numpy as np
+from kalman_cv import KalmanCV
 
 def match(track_boxes, det_boxes, min_iou=0.3):
     # track_boxes: dict  {track_id: box}
@@ -33,32 +34,40 @@ def match(track_boxes, det_boxes, min_iou=0.3):
     unmatched_dets = [d for d in range(len(det_boxes)) if d not in used_dets]
     return matches, unmatched_tracks, unmatched_dets
 
+def to_cxcywh(box):
+    x1, y1, x2, y2 = box
+    return np.array([(x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1])
+
+def to_xyxy(c):
+    cx, cy, w, h = c
+    return np.array([cx - w / 2, cy - h / 2, cx + w / 2, cy + h /2])
+
 MAX_MISSED = 15
 MIN_HITS = 3
-ALPHA = 0.3
-
-def predict(t):
-    steps = t["missed"] + 1
-    return t["box"] + t["vel"] * steps
 
 def update(tracks, next_id, det_boxes, finished):
-    # tracks: {track_id: {"box": box, "missed": 0}}  <- changed in place
+    # tracks: {track_id: {"box": box, "missed": 0}}
     # returns the new next_id
-
+    
+    # Every track gets moved forward one frame
+    for t in tracks.values():
+        for kf in t["kfs"]:
+            kf.predict()
+            
     # Give match() the boxes in the shape it expects
-    track_boxes = {tid: predict(t) for tid, t in tracks.items()}
+    # Where the filter thinks each car is now
+    track_boxes = {tid: to_xyxy([kf.x[0] for kf in t["kfs"]]) for tid, t in tracks.items()}
+    # Compare with the detections
     matches, unmatched_tracks, unmatched_dets = match(track_boxes, det_boxes)
 
     # Matched the object moved so remember its new position
     for tid, d in matches:
-        measured = (det_boxes[d] - tracks[tid]["box"]) / (tracks[tid]["missed"] + 1)
-        if tracks[tid]["hits"] < MIN_HITS:
-            tracks[tid]["vel"] = measured
-        else:
-            tracks[tid]["vel"] = ALPHA * measured + (1 - ALPHA) * tracks[tid]["vel"]
-        tracks[tid]["box"] = det_boxes[d]
-        tracks[tid]["missed"] = 0
-        tracks[tid]["hits"] += 1
+        t = tracks[tid]
+        for kf, z in zip(t["kfs"], to_cxcywh(det_boxes[d])):
+            kf.update(z)
+        t["box"] = det_boxes[d]
+        t["missed"] = 0
+        t["hits"] += 1
 
     # Not seen this frame count it, give up after too many
     for tid in unmatched_tracks:
@@ -71,7 +80,8 @@ def update(tracks, next_id, det_boxes, finished):
 
     # New objects get new IDs
     for d in unmatched_dets:
-        tracks[next_id] = {"box": det_boxes[d], "missed": 0, "hits": 1, "vel": np.zeros(4)}
+        # New tracks get filters
+        tracks[next_id] = {"box": det_boxes[d], "missed": 0, "hits": 1, "kfs": [KalmanCV(z0=v, R=9.0, q=0.1) for v in to_cxcywh(det_boxes[d])]}
         next_id += 1
 
     return next_id
@@ -100,7 +110,7 @@ if __name__ == "__main__":
     frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
     for i, dets in enumerate(frames, start=1):
         next_id = update(tracks, next_id, as_array(dets), finished)
-        print(f"frame {i}: {tracks}")
+        print(f"ids = {list(tracks)}")
 
     # moving car missed for 2 frames
 
