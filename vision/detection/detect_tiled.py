@@ -4,7 +4,6 @@ import numpy as np
 import time
 
 # Function that returns start positions along one axis
-
 def tile_origins(length, tile, overlap):
     if length <= tile:
         return [0]
