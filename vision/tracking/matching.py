@@ -45,7 +45,11 @@ def to_xyxy(c):
 MAX_MISSED = 15
 MIN_HITS = 3
 
-def update(tracks, next_id, high_boxes, low_boxes, finished):
+def visible(tracks):
+    # Not seen this frame so skips tracks that are missed or not yet confirmed
+    return {tid: t for tid, t in tracks.items() if t["missed"] == 0 and t["hits"] >= MIN_HITS}
+
+def update(tracks, next_id, high_boxes, low_boxes, high_confs, low_confs, finished):
     # tracks: {track_id: {"box": box, "missed": 0}}
     # returns the new next_id
     
@@ -67,6 +71,7 @@ def update(tracks, next_id, high_boxes, low_boxes, finished):
         for kf, z in zip(t["kfs"], to_cxcywh(high_boxes[d])):
             kf.update(z)
         t["box"] = high_boxes[d]
+        t["conf"] = high_confs[d]
         t["missed"] = 0
         t["hits"] += 1
 
@@ -78,6 +83,7 @@ def update(tracks, next_id, high_boxes, low_boxes, finished):
         for kf, z in zip(t["kfs"], to_cxcywh(low_boxes[d])):
             kf.update(z)
         t["box"] = low_boxes[d]
+        t["conf"] = low_confs[d]
         t["missed"] = 0
         t["hits"] += 1
 
@@ -93,7 +99,12 @@ def update(tracks, next_id, high_boxes, low_boxes, finished):
     # New objects get new IDs
     for d in new_dets:
         # New tracks get filters
-        tracks[next_id] = {"box": high_boxes[d], "missed": 0, "hits": 1, "kfs": [KalmanCV(z0=v, R=9.0, q=0.1) for v in to_cxcywh(high_boxes[d])]}
+        tracks[next_id] = {"box": high_boxes[d],
+                           "conf": high_confs[d], 
+                           "missed": 0, 
+                           "hits": 1, 
+                           "kfs": [KalmanCV(z0=v, R=9.0, q=0.1) for v in to_cxcywh(high_boxes[d])]
+                        }
         next_id += 1
 
     return next_id
@@ -104,6 +115,9 @@ if __name__ == "__main__":
 
     def as_array(dets):
         return np.array(dets, dtype=float).reshape(-1, 4)
+
+    def confs_for(boxes):
+        return np.full(len(boxes), 0.9)
     
     # car 1 & car 2
     tracks = {1: (0, 0, 10, 10), 2: (100, 0, 110, 10)}
@@ -121,7 +135,7 @@ if __name__ == "__main__":
     # frame 1 two cars appear & frame 2 car 2 not detected (flicker) & frame 3 car 2 is back
     frames = [[(0, 0, 10, 10), (100, 0, 110, 10)], [(2, 0, 12, 10)], [(4, 0, 14, 10), (102, 0, 112, 10)]]
     for i, dets in enumerate(frames, start=1):
-        next_id = update(tracks, next_id, as_array(dets),  as_array([]), finished)
+        next_id = update(tracks, next_id, as_array(dets), as_array([]), confs_for(dets), confs_for([]), finished)
         print(f"ids = {list(tracks)}")
 
     # moving car missed for 2 frames
@@ -129,12 +143,12 @@ if __name__ == "__main__":
     tracks, next_id, finished = {}, 1, []
     frames = [[(0, 0, 10, 10)], [(4, 0, 14, 10)], [(8, 0, 18, 10)], [], [], [(20, 0, 30, 10)]]
     for i, dets in enumerate(frames, start=1):
-        next_id = update(tracks, next_id, as_array(dets),  as_array([]), finished)
+        next_id = update(tracks, next_id, as_array(dets), as_array([]), confs_for(dets), confs_for([]), finished)
         print(f"moving frame {i}: ids={list(tracks)}")
     
     tracks, next_id, finished = {}, 1, []
     high = [[(0, 0, 10, 10)], [(4, 0, 14, 10)], [(8, 0, 18, 10)], [], []]
     low  = [[], [], [], [(12, 0, 22, 10), (300, 300, 310, 310)], [(16, 0, 26, 10)]]
     for i, (h, l) in enumerate(zip(high, low), start=1):
-        next_id = update(tracks, next_id, as_array(h), as_array(l), finished)
+        next_id = update(tracks, next_id, as_array(dets), as_array([]), confs_for(dets), confs_for([]), finished)
         print(f"bytetrack frame {i}: ids={list(tracks)} missed={[t['missed'] for t in tracks.values()]}")
