@@ -5,8 +5,11 @@ from vision.tracking.matching import update, MIN_HITS
 from collections import Counter
 from vision.detection.detect_tiled import detect_tiled
 from vision.detection.detect import detect
+import os
 
 def main():
+    os.makedirs("output", exist_ok=True)
+    
     video_path = "datasets/videos/TestDroneTraffic.mp4"
 
     stream = cv2.VideoCapture(video_path)
