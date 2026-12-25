@@ -29,15 +29,18 @@ writer = cv2.VideoWriter("output/annotated.mp4", cv2.VideoWriter_fourcc(*"mp4v")
 # Finds all boxes
 
 def detect(model, frame):
-    result = model(frame, classes=[2, 5, 7], imgsz=1920, verbose=False)[0]
+    result = model(frame, classes=[2, 5, 7], conf= 0.1, imgsz=1920, verbose=False)[0]
     # Array of [x1, y1, x2, y2] rows
-    return result.boxes.xyxy.cpu().numpy()
+    boxes = result.boxes
+    return boxes.xyxy.cpu().numpy(), boxes.conf.cpu().numpy()
 
 t0 = time.perf_counter()
 
 tracks = {}
 next_id = 1
 finished = []
+
+HIGH = 0.5
 
 frame_idx = 0
 while True:
@@ -49,8 +52,12 @@ while True:
         timestamp = stream.get(cv2.CAP_PROP_POS_MSEC)
         print(f"frame {frame_idx}: shape={frame.shape} dtype={frame.dtype} t={timestamp:.1f} ms")
 
-    boxes = detect(model, frame)
-    next_id = update(tracks, next_id, boxes, finished)
+    boxes, confs = detect(model, frame)
+    
+    high_boxes = boxes[confs >= HIGH]
+    low_boxes = boxes[confs < HIGH]
+    
+    next_id = update(tracks, next_id, high_boxes, low_boxes, finished)
 
     for tid, t in tracks.items():
         # Not seen this frame so don't draw a stale box
