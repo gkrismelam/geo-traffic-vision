@@ -117,7 +117,6 @@ if __name__ == "__main__":
               f"avg strong conf={strong.mean():.2f}  {ms:.0f} ms")
 
     # Drawing
-    
     fb, fc = detect_full(model, frame)
     tb, tc = detect_tiled(model, frame)
     vis = frame.copy()
