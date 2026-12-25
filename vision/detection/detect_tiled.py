@@ -42,8 +42,8 @@ def detect_tiled(model, frame, T = 1280, overlap = 0.2):
     h, w = frame.shape[:2]
     
     tiles, offsets = [], []
-    for y in tile_origins(h, T, 0.2):
-        for x in tile_origins(w, T, 0.2):
+    for y in tile_origins(h, T, overlap):
+        for x in tile_origins(w, T, overlap):
             tiles.append(frame[y:y + T, x:x + T])
             offsets.append((x, y))
 
