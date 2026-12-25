@@ -2,6 +2,7 @@ import cv2
 from ultralytics import YOLO
 import numpy as np
 import time
+from vision.tracking.iou import iou
 
 # Function that returns start positions along one axis
 def tile_origins(length, tile, overlap):
@@ -19,24 +20,6 @@ def tile_origins(length, tile, overlap):
 
     origins.append(length - tile)
     return origins
-
-# Temporary copy of IOU function
-def iou(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
-
-    x_left = max(a[0], b[0])
-    y_top = max(a[1], b[1])
-    x_right = min(a[2], b[2])
-    y_bottom = min(a[3], b[3])
-
-    width = max(0, x_right - x_left)
-    height = max(0, y_bottom - y_top)
-    overlap_area = width * height
-
-    rect_a_area = (a[2] - a[0]) * (a[3] - a[1])
-    rect_b_area = (b[2] - b[0]) * (b[3] - b[1])
-
-    union_area = float(rect_a_area + rect_b_area - overlap_area)
-    return overlap_area / union_area
 
 def nms(boxes, confs, iou_thresh = 0.5):
     order = list(np.argsort(-confs))
