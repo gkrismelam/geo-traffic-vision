@@ -22,3 +22,7 @@ datasets/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Model weights and training runs
+*.pt
+runs/
