@@ -3,6 +3,7 @@ from ultralytics import YOLO
 import time
 from matching import update, MIN_HITS
 from collections import Counter
+from detect_tiled import detect_tiled
 
 video_path = "datasets/videos/TestDroneTraffic.mp4"
 
@@ -41,6 +42,7 @@ next_id = 1
 finished = []
 
 HIGH = 0.5
+USE_TILES = False
 
 frame_idx = 0
 while True:
@@ -52,7 +54,10 @@ while True:
         timestamp = stream.get(cv2.CAP_PROP_POS_MSEC)
         print(f"frame {frame_idx}: shape={frame.shape} dtype={frame.dtype} t={timestamp:.1f} ms")
 
-    boxes, confs = detect(model, frame)
+    if USE_TILES:
+        boxes, confs = detect_tiled(model, frame)
+    else:
+        boxes, confs = detect(model, frame)
     
     high_boxes = boxes[confs >= HIGH]
     low_boxes = boxes[confs < HIGH]
