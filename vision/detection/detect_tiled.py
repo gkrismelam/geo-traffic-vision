@@ -3,6 +3,7 @@ from ultralytics import YOLO
 import numpy as np
 import time
 from vision.tracking.iou import iou
+from vision.detection.detect import VEHICLE_CLASSES
 
 # Function that returns start positions along one axis
 def tile_origins(length, tile, overlap):
@@ -33,7 +34,7 @@ def nms(boxes, confs, iou_thresh = 0.5):
     return keep
 
 def detect_full(model, frame):
-    r = model(frame, imgsz = 1920, classes = [2, 5, 7], conf = 0.1, verbose = False)[0]
+    r = model(frame, imgsz = 1920, classes = VEHICLE_CLASSES, conf = 0.1, verbose = False)[0]
     return r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()
 
 def detect_tiled(model, frame, T = 1280, overlap = 0.2):
