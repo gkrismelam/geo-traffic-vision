@@ -7,11 +7,23 @@ from vision.detection.detect_tiled import detect_tiled
 from vision.detection.detect import detect
 import os
 import csv
+import argparse
 
-def main():
-    os.makedirs("output", exist_ok=True)
+def parse_args():
+    p = argparse.ArgumentParser(description="Detect and track vehicles in drone video.")
+    p.add_argument("--source", default="datasets/videos/TestDroneTraffic.mp4", help="input video")
+    p.add_argument("--output", default="output", help="folder for annotated.mp4 and tracks.csv")
+    p.add_argument("--weights", default="yolo26s.pt", help="YOLO weights file")
+    p.add_argument("--imgsz", type=int, default=1920, help="YOLO input size")
+    p.add_argument("--high", type=float, default=0.5, help="confidence needed to START a track")
+    p.add_argument("--tiles", action="store_true", help="use tiled detection")
+    p.add_argument("--no-show", action="store_true", help="don't open a preview window")
+    return p.parse_args()
+
+def main(args):
+    os.makedirs(args.output, exist_ok=True)
     
-    video_path = "datasets/videos/TestDroneTraffic.mp4"
+    video_path = args.source
 
     stream = cv2.VideoCapture(video_path)
 
@@ -27,11 +39,11 @@ def main():
     print("fps: " + str(fps))
     print("frame_count: " + str(frame_count))
 
-    model = YOLO("yolo26s.pt")
+    model = YOLO(args.weights)
 
     # (width, height), half of 4K to keep the file small
     out_size = (1920, 1080)
-    writer = cv2.VideoWriter("output/annotated.mp4", cv2.VideoWriter_fourcc(*"mp4v"), fps, out_size)
+    writer = cv2.VideoWriter(os.path.join(args.output, "annotated.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps, out_size)
 
     t0 = time.perf_counter()
 
@@ -39,11 +51,11 @@ def main():
     next_id = 1
     finished = []
 
-    HIGH = 0.5
-    USE_TILES = False
+    HIGH = args.high
+    USE_TILES = args.tiles
 
     # Initializes csv writing
-    csv_file = open("output/tracks.csv", "w", newline="")
+    csv_file = open(os.path.join(args.output, "tracks.csv"), "w", newline="")
     writer_csv = csv.writer(csv_file)
     writer_csv.writerow(["frame", "timestamp_ms", "track_id", "conf", "x1", "y1", "x2", "y2", "cx", "cy"])
 
@@ -60,7 +72,7 @@ def main():
         if USE_TILES:
             boxes, confs = detect_tiled(model, frame)
         else:
-            boxes, confs = detect(model, frame)
+            boxes, confs = detect(model, args.imgsz, frame)
         
         high_boxes = boxes[confs >= HIGH]
         low_boxes = boxes[confs < HIGH]
@@ -94,10 +106,12 @@ def main():
         small = cv2.resize(frame, out_size)
         writer.write(small)
 
-        cv2.imshow("video", small)
+        if not args.no_show:
+            cv2.imshow("video", small)
+            
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
         
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-            break
         frame_idx += 1
 
     # Closes csv writing
@@ -125,4 +139,4 @@ def main():
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    main()
+    main(parse_args())
