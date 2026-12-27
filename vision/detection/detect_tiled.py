@@ -3,7 +3,7 @@ from ultralytics import YOLO
 import numpy as np
 import time
 from vision.tracking.iou import iou
-from vision.detection.detect import VEHICLE_CLASSES
+from vision.detection.detect import detect, vehicle_class_ids
 
 # Function that returns start positions along one axis
 def tile_origins(length, tile, overlap):
@@ -33,11 +33,10 @@ def nms(boxes, confs, iou_thresh = 0.5):
     
     return keep
 
-def detect_full(model, frame):
-    r = model(frame, imgsz = 1920, classes = VEHICLE_CLASSES, conf = 0.1, verbose = False)[0]
-    return r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()
+def detect_full(model, classes, frame):
+    return detect(model, classes, 1920, frame)
 
-def detect_tiled(model, frame, T = 1280, overlap = 0.2):
+def detect_tiled(model, classes, frame, T = 1280, overlap = 0.2):
     # Cuts the tiles
     # Shape is (height, width, 3); [:2] takes the first two
     h, w = frame.shape[:2]
@@ -48,7 +47,7 @@ def detect_tiled(model, frame, T = 1280, overlap = 0.2):
             tiles.append(frame[y:y + T, x:x + T])
             offsets.append((x, y))
 
-    results = model(tiles, imgsz=T, classes=[2, 5, 7], conf=0.1, verbose=False)
+    results = model(tiles, imgsz=T, classes=classes, conf=0.1, verbose=False)
 
     all_boxes = []
     all_confs = []
@@ -89,9 +88,11 @@ if __name__ == "__main__":
         raise RuntimeError("could not read frame 300")
     model = YOLO("yolo26s.pt")
 
+    classes = vehicle_class_ids(model)
+
     # Comparison
     for name, fn in [("full 1920", detect_full), ("tiled 1280", detect_tiled)]:
-        fn(model, frame)
+        fn(model, classes, frame)
         t0 = time.perf_counter()
         b, c = fn(model, frame)
         ms = (time.perf_counter() - t0) * 1000

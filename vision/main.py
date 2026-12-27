@@ -4,7 +4,7 @@ import time
 from vision.tracking.matching import update, visible
 from collections import Counter
 from vision.detection.detect_tiled import detect_tiled
-from vision.detection.detect import detect
+from vision.detection.detect import detect, vehicle_class_ids
 import os
 import csv
 import argparse
@@ -41,6 +41,9 @@ def main(args):
 
     model = YOLO(args.weights)
 
+    classes = vehicle_class_ids(model)
+    print(f"vehicle classes: {[model.names[i] for i in classes]} -> {classes}")
+
     # (width, height), half of 4K to keep the file small
     out_size = (1920, 1080)
     writer = cv2.VideoWriter(os.path.join(args.output, "annotated.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps, out_size)
@@ -70,9 +73,9 @@ def main(args):
             print(f"frame {frame_idx}: shape={frame.shape} dtype={frame.dtype} t={timestamp:.1f} ms")
 
         if USE_TILES:
-            boxes, confs = detect_tiled(model, frame)
+            boxes, confs = detect_tiled(model, classes, frame)
         else:
-            boxes, confs = detect(model, args.imgsz, frame)
+            boxes, confs = detect(model, classes, args.imgsz, frame)
         
         high_boxes = boxes[confs >= HIGH]
         low_boxes = boxes[confs < HIGH]
