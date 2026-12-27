@@ -5,6 +5,7 @@ from vision.tracking.matching import update, visible
 from collections import Counter
 from vision.detection.detect_tiled import detect_tiled
 from vision.detection.detect import detect, vehicle_class_ids
+from vision.tracking.matching import MIN_HITS
 import os
 import csv
 import argparse
@@ -134,7 +135,7 @@ def main(args):
         print(f"lived {frames_alive:2d} frames: {counts[frames_alive]} tracks")
     print(f"lived over 100 frames: {sum(1 for h in all_hits if h > 100)} tracks")
 
-    confirmed = [h for h in all_hits if h >= 3]
+    confirmed = [h for h in all_hits if h >= MIN_HITS]
     print(f"confirmed tracks: {len(confirmed)}")
 
     writer.release()
