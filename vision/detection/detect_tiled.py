@@ -94,15 +94,15 @@ if __name__ == "__main__":
     for name, fn in [("full 1920", detect_full), ("tiled 1280", detect_tiled)]:
         fn(model, classes, frame)
         t0 = time.perf_counter()
-        b, c = fn(model, frame)
+        b, c = fn(model, classes, frame)
         ms = (time.perf_counter() - t0) * 1000
         strong = c[c >= 0.5]
         print(f"{name:11s} all={len(c):3d}  strong={len(strong):3d}  "
               f"avg strong conf={strong.mean():.2f}  {ms:.0f} ms")
 
     # Drawing
-    fb, fc = detect_full(model, frame)
-    tb, tc = detect_tiled(model, frame)
+    fb, fc = detect_full(model, classes, frame)
+    tb, tc = detect_tiled(model, classes, frame)
     vis = frame.copy()
     for (x1, y1, x2, y2), c in zip(fb, fc):
         if c >= 0.5:
