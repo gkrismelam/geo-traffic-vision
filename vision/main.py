@@ -13,7 +13,7 @@ def parse_args():
     p = argparse.ArgumentParser(description="Detect and track vehicles in drone video.")
     p.add_argument("--source", default="datasets/videos/TestDroneTraffic.mp4", help="input video")
     p.add_argument("--output", default="output", help="folder for annotated.mp4 and tracks.csv")
-    p.add_argument("--weights", default="yolo26s.pt", help="YOLO weights file")
+    p.add_argument("--weights", default="models/yolo26s_visdrone.pt", help="YOLO weights file")
     p.add_argument("--imgsz", type=int, default=1920, help="YOLO input size")
     p.add_argument("--high", type=float, default=0.5, help="confidence needed to START a track")
     p.add_argument("--tiles", action="store_true", help="use tiled detection")
